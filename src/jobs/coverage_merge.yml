@@ -1,0 +1,54 @@
+description: Merge coverage data from multiple test jobs and check thresholds
+executor:
+  name: docker
+  resource_class: << parameters.resource_class >>
+environment:
+  MAIN_BRANCH_NAME: main
+parameters:
+  yarn_lock:
+    type: string
+    default: ''
+  resource_class:
+    type: enum
+    enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
+    default: small
+steps:
+  - docker_dependencies
+  - checkout
+  - configure_nvm
+  - display_versions
+  - restore_cache_command:
+      yarn_lock: << parameters.yarn_lock >>
+  - attach_workspace:
+      at: /tmp/coverage
+  - run:
+      name: Merge coverage data
+      command: |
+        echo "Available coverage directories:"
+        ls -la /tmp/coverage/ || echo "No coverage directories found"
+
+        # Create merged output directory
+        mkdir -p .nyc_output
+
+        # Merge each coverage subdirectory
+        # nyc merge expects JSON files directly in the input directory
+        for dir in /tmp/coverage/.nyc_output_*; do
+          if [ -d "$dir" ]; then
+            echo "Merging coverage from: $dir"
+            npx nyc merge "$dir" .nyc_output/$(basename "$dir").json
+          fi
+        done
+
+        echo "Merged coverage files:"
+        ls -la .nyc_output/
+  - run:
+      name: Generate coverage report
+      command: npx nyc report --reporter=lcov --reporter=text-summary
+  - run:
+      name: Check coverage thresholds
+      command: npx nyc check-coverage
+  - store_artifacts:
+      path: coverage
+      destination: test
+  - store_test_results:
+      path: coverage

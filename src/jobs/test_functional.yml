@@ -29,6 +29,20 @@ steps:
       command: |
         nvm use default
         npm run test:functional
+  - run:
+      name: Move coverage data for workspace
+      command: |
+        mkdir -p /tmp/coverage
+        if [ -d .nyc_output ]; then
+          mv .nyc_output /tmp/coverage/.nyc_output_functional
+        else
+          echo "No .nyc_output directory found, skipping coverage collection"
+          mkdir -p /tmp/coverage/.nyc_output_functional
+        fi
+  - persist_to_workspace:
+      root: /tmp/coverage
+      paths:
+        - .nyc_output_functional
   - store_artifacts:
       path: /tmp/ml-core-test-harness/reports
       destination: test
