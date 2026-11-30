@@ -13,49 +13,88 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
+  collect_coverage:
+    type: boolean
+    default: true
+  requires_docker_build:
+    type: boolean
+    default: true
 steps:
   - machine_dependencies
   - checkout
   - configure_nvm
   - display_versions
-  # - restore_cache_command:
-  #     yarn_lock: << parameters.yarn_lock >>
-  - attach_workspace:
-      at: /tmp
-  - run:
-      name: Load the pre-built docker image from workspace
-      command: |
-        if [ -f /tmp/docker-image.tar ]; then
-          echo "Found docker-image.tar, loading..."
-          docker load -i /tmp/docker-image.tar
-        else
-          echo "No docker-image.tar found, skipping docker load."
-        fi
+  - when:
+      condition: << parameters.requires_docker_build >>
+      steps:
+        - attach_workspace:
+            at: /tmp
+        - run:
+            name: Load the pre-built docker image from workspace
+            command: |
+              if [ -f /tmp/docker-image.tar ]; then
+                echo "Found docker-image.tar, loading..."
+                docker load -i /tmp/docker-image.tar
+              else
+                echo "No docker-image.tar found, skipping docker load."
+              fi
   - run:
       name: Create dir for test results
       command: mkdir -p ./test/results
   - run:
-      name: Execute integration tests
+      name: Install dependencies
       command: |
-        # Set Node version to default (Note: this is needed on Ubuntu)
         nvm use default
-
-        echo "Running integration tests...."
         if [ -f yarn.lock ]; then
           yarn install --immutable
           yarn run build
-          yarn run test:integration
         else
           npm ci
-          npm run test:integration
         fi
-      environment:
-        ENDPOINT_URL: http://localhost:4545/notification
-        UV_THREADPOOL_SIZE: 12
-        WAIT_FOR_REBALANCE: 20
-        TEST_INT_RETRY_COUNT: 30
-        TEST_INT_RETRY_DELAY: 2
-        TEST_INT_REBALANCE_DELAY: 20000
+  - when:
+      condition: << parameters.collect_coverage >>
+      steps:
+        - run:
+            name: Execute integration tests with coverage
+            command: |
+              nvm use default
+              mkdir -p /tmp/coverage/.nyc_output_integration
+              if [ -f yarn.lock ]; then
+                npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_integration -- yarn run test:integration
+              else
+                npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_integration -- npm run test:integration
+              fi
+            environment:
+              ENDPOINT_URL: http://localhost:4545/notification
+              UV_THREADPOOL_SIZE: 12
+              WAIT_FOR_REBALANCE: 20
+              TEST_INT_RETRY_COUNT: 30
+              TEST_INT_RETRY_DELAY: 2
+              TEST_INT_REBALANCE_DELAY: 20000
+        - persist_to_workspace:
+            root: /tmp/coverage
+            paths:
+              - .nyc_output_integration
+  - when:
+      condition:
+        not: << parameters.collect_coverage >>
+      steps:
+        - run:
+            name: Execute integration tests
+            command: |
+              nvm use default
+              if [ -f yarn.lock ]; then
+                yarn run test:integration
+              else
+                npm run test:integration
+              fi
+            environment:
+              ENDPOINT_URL: http://localhost:4545/notification
+              UV_THREADPOOL_SIZE: 12
+              WAIT_FOR_REBALANCE: 20
+              TEST_INT_RETRY_COUNT: 30
+              TEST_INT_RETRY_DELAY: 2
+              TEST_INT_REBALANCE_DELAY: 20000
   - store_artifacts:
       path: ./test/results
       destination: test

@@ -25,10 +25,10 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  test_coverage_resource_class:
+  coverage_merge_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
-    default: medium
+    default: small
   vulnerability_check_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
@@ -93,6 +93,14 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
+  docker_required_integration:
+    type: boolean
+    default: true
+    description: "Set to false to run integration tests without waiting for docker Build"
+  docker_required_functional:
+    type: boolean
+    default: true
+    description: "Set to false to run functional tests without waiting for docker Build"
 executor: continuation/default
 steps:
   - checkout
@@ -109,7 +117,7 @@ steps:
           "test_deprecations_resource_class":"<< parameters.test_deprecations_resource_class>>",
           "test_lint_resource_class":"<< parameters.test_lint_resource_class>>",
           "test_unit_resource_class":"<< parameters.test_unit_resource_class>>",
-          "test_coverage_resource_class":"<< parameters.test_coverage_resource_class>>",
+          "coverage_merge_resource_class":"<< parameters.coverage_merge_resource_class>>",
           "vulnerability_check_resource_class":"<< parameters.vulnerability_check_resource_class>>",
           "license_scan_resource_class":"<< parameters.license_scan_resource_class>>",
           "build_local_resource_class":"<< parameters.build_local_resource_class>>",
@@ -126,6 +134,8 @@ steps:
           "publish_npm_snapshot_resource_class":"<< parameters.publish_npm_snapshot_resource_class>>",
           "publish_npm_prerelease_resource_class":"<< parameters.publish_npm_prerelease_resource_class>>",
           "publish_docker_prerelease_resource_class":"<< parameters.publish_docker_prerelease_resource_class>>",
+          "docker_required_integration":"<< parameters.docker_required_integration>>",
+          "docker_required_functional":"<< parameters.docker_required_functional>>",
           "git_tag":"'$CIRCLE_CI_TAG'",
           "pull_request":"'$CIRCLE_PULL_REQUEST'",
           "yarn_lock":"'$(test -f yarn.lock && echo "true" || echo "")'",

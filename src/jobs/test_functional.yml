@@ -13,22 +13,48 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
+  collect_coverage:
+    type: boolean
+    default: true
+  requires_docker_build:
+    type: boolean
+    default: true
 steps:
   - checkout
   - configure_nvm
-  - attach_workspace:
-      at: /tmp
-  - run:
-      name: Load the pre-built docker image from workspace
-      command: |
-        if [ -f /tmp/docker-image.tar ]; then
-          docker load -i /tmp/docker-image.tar
-        fi
-  - run:
-      name: Execute TTK functional tests
-      command: |
-        nvm use default
-        npm run test:functional
+  - when:
+      condition: << parameters.requires_docker_build >>
+      steps:
+        - attach_workspace:
+            at: /tmp
+        - run:
+            name: Load the pre-built docker image from workspace
+            command: |
+              if [ -f /tmp/docker-image.tar ]; then
+                docker load -i /tmp/docker-image.tar
+              fi
+  - when:
+      condition: << parameters.collect_coverage >>
+      steps:
+        - run:
+            name: Execute TTK functional tests with coverage
+            command: |
+              nvm use default
+              mkdir -p /tmp/coverage/.nyc_output_functional
+              npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_functional -- npm run test:functional
+        - persist_to_workspace:
+            root: /tmp/coverage
+            paths:
+              - .nyc_output_functional
+  - when:
+      condition:
+        not: << parameters.collect_coverage >>
+      steps:
+        - run:
+            name: Execute TTK functional tests
+            command: |
+              nvm use default
+              npm run test:functional
   - store_artifacts:
       path: /tmp/ml-core-test-harness/reports
       destination: test

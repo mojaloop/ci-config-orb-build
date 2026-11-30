@@ -1,6 +1,6 @@
 version: 2.1
 orbs:
-  build: mojaloop/build@2.3.1
+  build: mojaloop/build@2.4.0
 parameters:
   git_tag:
     type: string
@@ -17,6 +17,14 @@ parameters:
   aws:
     type: string
     default: ""
+  docker_required_integration:
+    type: boolean
+    default: true
+    description: "Set to false to run integration tests without waiting for docker Build"
+  docker_required_functional:
+    type: boolean
+    default: true
+    description: "Set to false to run functional tests without waiting for docker Build"
   pr_title_check_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
@@ -41,10 +49,10 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  test_coverage_resource_class:
+  coverage_merge_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
-    default: medium
+    default: small
   vulnerability_check_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
@@ -160,15 +168,12 @@ workflows:
           filters: *setup-filter
           requires:
             - Setup
+      # Unit tests - collects coverage data
       - build/test_unit:
           <<: *test-condition
           name: Unit tests
           resource_class: << pipeline.parameters.test_unit_resource_class >>
-      - build/test_coverage:
-          <<: *test-condition
-          name: Coverage
-          aws: << pipeline.parameters.aws >>
-          resource_class: << pipeline.parameters.test_coverage_resource_class >>
+          collect_coverage: true
       - build/vulnerability_check:
           <<: *test-condition
           name: Vulnerability check
@@ -188,17 +193,52 @@ workflows:
           name: Build
           resource_class: << pipeline.parameters.build_local_resource_class >>
           context: org-global
-      - build/test_integration: &test-docker
+      # Integration tests after docker build.
+      - build/test_integration:
           name: Integration tests
           resource_class: << pipeline.parameters.test_integration_resource_class >>
           yarn_lock: << pipeline.parameters.yarn_lock >>
+          collect_coverage: true
+          requires_docker_build: true
           filters: *setup-filter
           requires:
             - Build
+          when: << pipeline.parameters.docker_required_integration >>
+      # Integration tests no docker required.
+      - build/test_integration:
+          name: Integration tests
+          resource_class: << pipeline.parameters.test_integration_resource_class >>
+          yarn_lock: << pipeline.parameters.yarn_lock >>
+          collect_coverage: true
+          requires_docker_build: false
+          filters: *setup-filter
+          requires:
+            - Setup
+          when:
+            not: << pipeline.parameters.docker_required_integration >>
+      # Functional tests after docker build.
       - build/test_functional:
-          <<: *test-docker
           name: Functional tests
           resource_class: << pipeline.parameters.test_functional_resource_class >>
+          yarn_lock: << pipeline.parameters.yarn_lock >>
+          collect_coverage: true
+          requires_docker_build: true
+          filters: *setup-filter
+          requires:
+            - Build
+          when: << pipeline.parameters.docker_required_functional >>
+      # Functional tests no docker required.
+      - build/test_functional:
+          name: Functional tests
+          resource_class: << pipeline.parameters.test_functional_resource_class >>
+          yarn_lock: << pipeline.parameters.yarn_lock >>
+          collect_coverage: true
+          requires_docker_build: false
+          filters: *setup-filter
+          requires:
+            - Setup
+          when:
+            not: << pipeline.parameters.docker_required_functional >>
       - build/grype_scan:
           name: Grype scan
           resource_class: << pipeline.parameters.grype_scan_resource_class >>
@@ -209,6 +249,16 @@ workflows:
             tags: *setup-tags
           requires:
             - Setup
+      # Check test coverage accumulated across all tests.
+      - build/coverage_merge:
+          name: Coverage
+          resource_class: << pipeline.parameters.coverage_merge_resource_class >>
+          yarn_lock: << pipeline.parameters.yarn_lock >>
+          filters: *setup-filter
+          requires:
+            - Unit tests
+            - Integration tests
+            - Functional tests
       - build/release:
           name: Release
           resource_class: << pipeline.parameters.release_resource_class >>

@@ -16,7 +16,7 @@ project settings CircleCI. Then include the following in your `.circleci/config.
 version: 2.1
 setup: true
 orbs:
-  build: mojaloop/build@2.3.1
+  build: mojaloop/build@2.4.0
 workflows:
   setup:
     jobs:
@@ -32,7 +32,7 @@ workflows:
           # test_deprecations_resource_class: medium
           # test_lint_resource_class: medium
           # test_unit_resource_class: medium
-          # test_coverage_resource_class: medium
+          # coverage_merge_resource_class: small
           # vulnerability_check_resource_class: medium
           # license_scan_resource_class: medium
           # build_local_resource_class: medium
@@ -49,6 +49,8 @@ workflows:
           # publish_npm_snapshot_resource_class: medium
           # publish_npm_prerelease_resource_class: medium
           # publish_docker_prerelease_resource_class: medium
+          # docker_required_integration: true
+          # docker_required_functional: true
 ```
 
 ### Vulnerability Scan Configuration
@@ -137,6 +139,24 @@ This feature is particularly useful for:
 - You can reference standard jobs in `requires` sections (e.g., `Lint`, `Unit tests`, `Integration tests`, etc.)
 - The merge process uses deep merge, so nested configurations are properly combined
 
+### Test Coverage
+
+Previously, we had the job `test_coverage`, which reran the unit tests with coverage checks. 
+This has been replaced with `coverage_merge`. Now, each test runs with coverage, and exports the 
+coverage data which is persisted to the workspace.
+
+`coverage_merge` then merges all of this coverage and runs `nyc check-coverage`. This lets us test 
+coverage across all test types.
+
+### Running Tests Without Docker
+
+Historically, the integration and functional tests required a built docker image, which meant
+waiting until the docker build was complete before we could run these tests.
+
+For some projects, the dependency on docker is no longer the case, so we now have the 
+`docker_required_integration` and `docker_required_functional` options to let us skip the
+dependency.
+
 ### Conventions
 
 - If a `Dockerfile` is present in the root of the repository, it will be used to
@@ -172,7 +192,7 @@ This feature is particularly useful for:
   - `test:xunit`
   - `test:integration`
   - `test:functional`
-  - `test:coverage-check`
+- Coverage thresholds are checked via `nyc check-coverage` in the coverage merge job (configure thresholds in `.nycrc` or `package.json`).
 
 ### Docker Image Verification
 
