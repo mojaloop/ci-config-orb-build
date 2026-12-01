@@ -16,16 +16,12 @@ parameters:
   collect_coverage:
     type: boolean
     default: true
-  requires_docker_build:
-    type: boolean
-    default: true
 steps:
   - machine_dependencies
   - checkout
   - configure_nvm
   - display_versions
   - when:
-      condition: << parameters.requires_docker_build >>
       steps:
         - attach_workspace:
             at: /tmp
