@@ -22,6 +22,8 @@ release-filters: &release-filters
 dev-filters: &dev-filters
   branches:
     only: main
+  tags:
+    only: /^v[0-9]+\.[0-9]+\.[0-9]+-snapshot.[0-9]+$/
 
 workflows:
   test-deploy:
