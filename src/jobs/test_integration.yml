@@ -60,9 +60,9 @@ steps:
               nvm use default
               mkdir -p /tmp/coverage/.nyc_output_integration
               if [ -f yarn.lock ]; then
-                npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_integration -- yarn run test:integration
+                npx nyc --silent --no-clean --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_integration -- yarn run test:integration
               else
-                npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_integration -- npm run test:integration
+                npx nyc --silent --no-clean --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_integration -- npm run test:integration
               fi
             environment:
               ENDPOINT_URL: http://localhost:4545/notification

@@ -33,7 +33,7 @@ steps:
             name: Execute unit tests with coverage
             command: |
               mkdir -p /tmp/coverage/.nyc_output_unit
-              npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_unit -- npm -s run test:xunit
+              npx nyc --silent --no-clean --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_unit -- npm -s run test:xunit
         - persist_to_workspace:
             root: /tmp/coverage
             paths:

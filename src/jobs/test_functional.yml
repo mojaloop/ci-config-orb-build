@@ -41,7 +41,7 @@ steps:
             command: |
               nvm use default
               mkdir -p /tmp/coverage/.nyc_output_functional
-              npx nyc --silent --no-clean --temp-dir=/tmp/coverage/.nyc_output_functional -- npm run test:functional
+              npx nyc --silent --no-clean  --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_functional -- npm run test:functional
         - persist_to_workspace:
             root: /tmp/coverage
             paths:

@@ -30,13 +30,9 @@ steps:
         # Create merged output directory
         mkdir -p .nyc_output
 
-        # Merge each coverage directory if it exists
-        for dir in /tmp/coverage/.nyc_output_*; do
-          if [ -d "$dir" ]; then
-            echo "Merging coverage from: $dir"
-            npx nyc merge "$dir" .nyc_output
-          fi
-        done
+        # Merge all coverage directories into a single file
+        # nyc merge <input-dir> [output-file]
+        npx nyc merge /tmp/coverage .nyc_output/coverage.json
 
         echo "Merged coverage files:"
         ls -la .nyc_output/
