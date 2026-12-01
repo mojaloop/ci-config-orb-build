@@ -13,9 +13,6 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  collect_coverage:
-    type: boolean
-    default: true
 steps:
   - machine_dependencies
   - checkout
@@ -61,23 +58,20 @@ steps:
         TEST_INT_RETRY_COUNT: 30
         TEST_INT_RETRY_DELAY: 2
         TEST_INT_REBALANCE_DELAY: 20000
-  - when:
-      condition: << parameters.collect_coverage >>
-      steps:
-        - run:
-            name: Move coverage data for workspace
-            command: |
-              mkdir -p /tmp/coverage
-              if [ -d .nyc_output ]; then
-                mv .nyc_output /tmp/coverage/.nyc_output_integration
-              else
-                echo "No .nyc_output directory found, skipping coverage collection"
-                mkdir -p /tmp/coverage/.nyc_output_integration
-              fi
-        - persist_to_workspace:
-            root: /tmp/coverage
-            paths:
-              - .nyc_output_integration
+  - run:
+      name: Move coverage data for workspace
+      command: |
+        mkdir -p /tmp/coverage
+        if [ -d .nyc_output ]; then
+          mv .nyc_output /tmp/coverage/.nyc_output_integration
+        else
+          echo "No .nyc_output directory found, skipping coverage collection"
+          mkdir -p /tmp/coverage/.nyc_output_integration
+        fi
+  - persist_to_workspace:
+      root: /tmp/coverage
+      paths:
+        - .nyc_output_integration
   - store_artifacts:
       path: ./test/results
       destination: test

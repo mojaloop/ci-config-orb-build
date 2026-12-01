@@ -181,7 +181,7 @@ coverage across all test types.
   - `test:xunit`
   - `test:integration`
   - `test:functional`
-- Coverage thresholds are checked via `nyc check-coverage` in the coverage merge job (configure thresholds in `.nycrc` or `package.json`).
+- Coverage thresholds are checked via `nyc check-coverage` in the coverage merge job.
 
 ### Docker Image Verification
 

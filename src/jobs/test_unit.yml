@@ -13,9 +13,6 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  collect_coverage:
-    type: boolean
-    default: true
 steps:
   - docker_dependencies
   - checkout
@@ -29,23 +26,20 @@ steps:
   - run:
       name: Execute unit tests
       command: npm -s run test:xunit
-  - when:
-      condition: << parameters.collect_coverage >>
-      steps:
-        - run:
-            name: Move coverage data for workspace
-            command: |
-              mkdir -p /tmp/coverage
-              if [ -d .nyc_output ]; then
-                mv .nyc_output /tmp/coverage/.nyc_output_unit
-              else
-                echo "No .nyc_output directory found, skipping coverage collection"
-                mkdir -p /tmp/coverage/.nyc_output_unit
-              fi
-        - persist_to_workspace:
-            root: /tmp/coverage
-            paths:
-              - .nyc_output_unit
+  - run:
+      name: Move coverage data for workspace
+      command: |
+        mkdir -p /tmp/coverage
+        if [ -d .nyc_output ]; then
+          mv .nyc_output /tmp/coverage/.nyc_output_unit
+        else
+          echo "No .nyc_output directory found, skipping coverage collection"
+          mkdir -p /tmp/coverage/.nyc_output_unit
+        fi
+  - persist_to_workspace:
+      root: /tmp/coverage
+      paths:
+        - .nyc_output_unit
   - store_artifacts:
       path: ./test/results
       destination: test

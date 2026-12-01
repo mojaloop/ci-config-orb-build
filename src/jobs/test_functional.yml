@@ -13,9 +13,6 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  collect_coverage:
-    type: boolean
-    default: true
 steps:
   - checkout
   - configure_nvm
@@ -32,23 +29,20 @@ steps:
       command: |
         nvm use default
         npm run test:functional
-  - when:
-      condition: << parameters.collect_coverage >>
-      steps:
-        - run:
-            name: Move coverage data for workspace
-            command: |
-              mkdir -p /tmp/coverage
-              if [ -d .nyc_output ]; then
-                mv .nyc_output /tmp/coverage/.nyc_output_functional
-              else
-                echo "No .nyc_output directory found, skipping coverage collection"
-                mkdir -p /tmp/coverage/.nyc_output_functional
-              fi
-        - persist_to_workspace:
-            root: /tmp/coverage
-            paths:
-              - .nyc_output_functional
+  - run:
+      name: Move coverage data for workspace
+      command: |
+        mkdir -p /tmp/coverage
+        if [ -d .nyc_output ]; then
+          mv .nyc_output /tmp/coverage/.nyc_output_functional
+        else
+          echo "No .nyc_output directory found, skipping coverage collection"
+          mkdir -p /tmp/coverage/.nyc_output_functional
+        fi
+  - persist_to_workspace:
+      root: /tmp/coverage
+      paths:
+        - .nyc_output_functional
   - store_artifacts:
       path: /tmp/ml-core-test-harness/reports
       destination: test

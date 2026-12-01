@@ -211,7 +211,6 @@ workflows:
             tags: *setup-tags
           requires:
             - Setup
-      # Check test coverage accumulated across all tests.
       - build/coverage_merge:
           name: Coverage
           resource_class: << pipeline.parameters.coverage_merge_resource_class >>
