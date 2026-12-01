@@ -45,50 +45,39 @@ steps:
         else
           npm ci
         fi
+  - run:
+      name: Execute integration tests
+      command: |
+        nvm use default
+        if [ -f yarn.lock ]; then
+          yarn run test:integration
+        else
+          npm run test:integration
+        fi
+      environment:
+        ENDPOINT_URL: http://localhost:4545/notification
+        UV_THREADPOOL_SIZE: 12
+        WAIT_FOR_REBALANCE: 20
+        TEST_INT_RETRY_COUNT: 30
+        TEST_INT_RETRY_DELAY: 2
+        TEST_INT_REBALANCE_DELAY: 20000
   - when:
       condition: << parameters.collect_coverage >>
       steps:
         - run:
-            name: Execute integration tests with coverage
+            name: Move coverage data for workspace
             command: |
-              nvm use default
-              mkdir -p /tmp/coverage/.nyc_output_integration
-              if [ -f yarn.lock ]; then
-                npx nyc --silent --no-clean --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_integration -- yarn run test:integration
+              mkdir -p /tmp/coverage
+              if [ -d .nyc_output ]; then
+                mv .nyc_output /tmp/coverage/.nyc_output_integration
               else
-                npx nyc --silent --no-clean --check-coverage=false --temp-dir=/tmp/coverage/.nyc_output_integration -- npm run test:integration
+                echo "No .nyc_output directory found, skipping coverage collection"
+                mkdir -p /tmp/coverage/.nyc_output_integration
               fi
-            environment:
-              ENDPOINT_URL: http://localhost:4545/notification
-              UV_THREADPOOL_SIZE: 12
-              WAIT_FOR_REBALANCE: 20
-              TEST_INT_RETRY_COUNT: 30
-              TEST_INT_RETRY_DELAY: 2
-              TEST_INT_REBALANCE_DELAY: 20000
         - persist_to_workspace:
             root: /tmp/coverage
             paths:
               - .nyc_output_integration
-  - when:
-      condition:
-        not: << parameters.collect_coverage >>
-      steps:
-        - run:
-            name: Execute integration tests
-            command: |
-              nvm use default
-              if [ -f yarn.lock ]; then
-                yarn run test:integration
-              else
-                npm run test:integration
-              fi
-            environment:
-              ENDPOINT_URL: http://localhost:4545/notification
-              UV_THREADPOOL_SIZE: 12
-              WAIT_FOR_REBALANCE: 20
-              TEST_INT_RETRY_COUNT: 30
-              TEST_INT_RETRY_DELAY: 2
-              TEST_INT_REBALANCE_DELAY: 20000
   - store_artifacts:
       path: ./test/results
       destination: test
