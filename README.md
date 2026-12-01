@@ -49,8 +49,6 @@ workflows:
           # publish_npm_snapshot_resource_class: medium
           # publish_npm_prerelease_resource_class: medium
           # publish_docker_prerelease_resource_class: medium
-          # docker_required_integration: true
-          # docker_required_functional: true
 ```
 
 ### Vulnerability Scan Configuration
@@ -145,17 +143,8 @@ Previously, we had the job `test_coverage`, which reran the unit tests with cove
 This has been replaced with `coverage_merge`. Now, each test runs with coverage, and exports the 
 coverage data which is persisted to the workspace.
 
-`coverage_merge` then merges all of this coverage and runs `nyc check-coverage`. This lets us test 
+`coverage_merge` then merges all of this coverage and runs `nyc check-coverage`. This lets us test
 coverage across all test types.
-
-### Running Tests Without Docker
-
-Historically, the integration and functional tests required a built docker image, which meant
-waiting until the docker build was complete before we could run these tests.
-
-For some projects, the dependency on docker is no longer the case, so we now have the 
-`docker_required_integration` and `docker_required_functional` options to let us skip the
-dependency.
 
 ### Conventions
 

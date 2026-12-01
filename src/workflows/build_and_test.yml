@@ -17,14 +17,6 @@ parameters:
   aws:
     type: string
     default: ""
-  docker_required_integration:
-    type: boolean
-    default: true
-    description: "Set to false to run integration tests without waiting for docker Build"
-  docker_required_functional:
-    type: boolean
-    default: true
-    description: "Set to false to run functional tests without waiting for docker Build"
   pr_title_check_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
@@ -193,52 +185,22 @@ workflows:
           name: Build
           resource_class: << pipeline.parameters.build_local_resource_class >>
           context: org-global
-      # Integration tests after docker build.
       - build/test_integration:
           name: Integration tests
           resource_class: << pipeline.parameters.test_integration_resource_class >>
           yarn_lock: << pipeline.parameters.yarn_lock >>
           collect_coverage: true
-          requires_docker_build: true
           filters: *setup-filter
           requires:
             - Build
-          when: << pipeline.parameters.docker_required_integration >>
-      # Integration tests no docker required.
-      - build/test_integration:
-          name: Integration tests
-          resource_class: << pipeline.parameters.test_integration_resource_class >>
-          yarn_lock: << pipeline.parameters.yarn_lock >>
-          collect_coverage: true
-          requires_docker_build: false
-          filters: *setup-filter
-          requires:
-            - Setup
-          when:
-            not: << pipeline.parameters.docker_required_integration >>
-      # Functional tests after docker build.
       - build/test_functional:
           name: Functional tests
           resource_class: << pipeline.parameters.test_functional_resource_class >>
           yarn_lock: << pipeline.parameters.yarn_lock >>
           collect_coverage: true
-          requires_docker_build: true
           filters: *setup-filter
           requires:
             - Build
-          when: << pipeline.parameters.docker_required_functional >>
-      # Functional tests no docker required.
-      - build/test_functional:
-          name: Functional tests
-          resource_class: << pipeline.parameters.test_functional_resource_class >>
-          yarn_lock: << pipeline.parameters.yarn_lock >>
-          collect_coverage: true
-          requires_docker_build: false
-          filters: *setup-filter
-          requires:
-            - Setup
-          when:
-            not: << pipeline.parameters.docker_required_functional >>
       - build/grype_scan:
           name: Grype scan
           resource_class: << pipeline.parameters.grype_scan_resource_class >>
