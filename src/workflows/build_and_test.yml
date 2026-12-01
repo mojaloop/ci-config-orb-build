@@ -1,6 +1,6 @@
 version: 2.1
 orbs:
-  build: mojaloop/build@2.4.7
+  build: mojaloop/build@2.4.8
 parameters:
   git_tag:
     type: string
@@ -165,7 +165,6 @@ workflows:
           <<: *test-condition
           name: Unit tests
           resource_class: << pipeline.parameters.test_unit_resource_class >>
-          collect_coverage: true
       - build/vulnerability_check:
           <<: *test-condition
           name: Vulnerability check
@@ -189,7 +188,6 @@ workflows:
           name: Integration tests
           resource_class: << pipeline.parameters.test_integration_resource_class >>
           yarn_lock: << pipeline.parameters.yarn_lock >>
-          collect_coverage: true
           filters: *setup-filter
           requires:
             - Build
@@ -197,7 +195,6 @@ workflows:
           name: Functional tests
           resource_class: << pipeline.parameters.test_functional_resource_class >>
           yarn_lock: << pipeline.parameters.yarn_lock >>
-          collect_coverage: true
           filters: *setup-filter
           requires:
             - Build
