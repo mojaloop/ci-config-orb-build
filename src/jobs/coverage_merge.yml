@@ -1,0 +1,65 @@
+description: Merge coverage data from multiple test jobs and check thresholds
+executor:
+  name: docker
+  resource_class: << parameters.resource_class >>
+environment:
+  MAIN_BRANCH_NAME: main
+parameters:
+  yarn_lock:
+    type: string
+    default: ''
+  resource_class:
+    type: enum
+    enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
+    default: small
+steps:
+  - docker_dependencies
+  - checkout
+  - configure_nvm
+  - display_versions
+  - restore_cache_command:
+      yarn_lock: << parameters.yarn_lock >>
+  - attach_workspace:
+      at: /tmp/workspace/coverage
+  - run:
+      name: Merge coverage and check thresholds
+      command: |
+        npm install -g nyc@17
+        mkdir -p .nyc_output
+
+        # Merge coverage from each test job
+        for dir in /tmp/workspace/coverage/.nyc_output_*; do
+          [ -d "$dir" ] && nyc merge "$dir" .nyc_output/coverage_$(basename "$dir" | sed 's/^\.nyc_output_//').json
+        done
+
+        # Show merged coverage files
+        echo "Merged coverage files:"
+        ls -la .nyc_output/ || true
+        for f in .nyc_output/*.json; do
+          [ -f "$f" ] && echo "=== $f (first 200 chars) ===" && head -c 200 "$f" && echo
+        done
+
+        # If we have merged coverage, use it; otherwise fall back to running tests
+        has_coverage=false
+        for f in .nyc_output/*.json; do
+          if [ -f "$f" ]; then
+            content=$(cat "$f")
+            if [ "$content" != "{}" ]; then
+              has_coverage=true
+              break
+            fi
+          fi
+        done
+
+        if [ "$has_coverage" = "true" ]; then
+          nyc report --reporter=lcov --reporter=text-summary
+          nyc check-coverage
+        else
+          echo "No coverage data found, falling back to test:coverage-check"
+          npm -s run test:coverage-check
+        fi
+  - store_artifacts:
+      path: coverage
+      destination: test
+  - store_test_results:
+      path: coverage

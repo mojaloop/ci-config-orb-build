@@ -18,8 +18,6 @@ steps:
   - checkout
   - configure_nvm
   - display_versions
-  # - restore_cache_command:
-  #     yarn_lock: << parameters.yarn_lock >>
   - attach_workspace:
       at: /tmp
   - run:
@@ -35,18 +33,22 @@ steps:
       name: Create dir for test results
       command: mkdir -p ./test/results
   - run:
-      name: Execute integration tests
+      name: Install dependencies
       command: |
-        # Set Node version to default (Note: this is needed on Ubuntu)
         nvm use default
-
-        echo "Running integration tests...."
         if [ -f yarn.lock ]; then
           yarn install --immutable
           yarn run build
-          yarn run test:integration
         else
           npm ci
+        fi
+  - run:
+      name: Execute integration tests
+      command: |
+        nvm use default
+        if [ -f yarn.lock ]; then
+          yarn run test:integration
+        else
           npm run test:integration
         fi
       environment:
@@ -56,6 +58,20 @@ steps:
         TEST_INT_RETRY_COUNT: 30
         TEST_INT_RETRY_DELAY: 2
         TEST_INT_REBALANCE_DELAY: 20000
+  - run:
+      name: Move coverage data for workspace
+      command: |
+        mkdir -p /tmp/workspace/coverage
+        if [ -d .nyc_output ]; then
+          mv .nyc_output /tmp/workspace/coverage/.nyc_output_integration
+        else
+          echo "No .nyc_output directory found, skipping coverage collection"
+          mkdir -p /tmp/workspace/coverage/.nyc_output_integration
+        fi
+  - persist_to_workspace:
+      root: /tmp/workspace/coverage
+      paths:
+        - .nyc_output_integration
   - store_artifacts:
       path: ./test/results
       destination: test

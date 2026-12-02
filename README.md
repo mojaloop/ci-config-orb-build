@@ -16,7 +16,7 @@ project settings CircleCI. Then include the following in your `.circleci/config.
 version: 2.1
 setup: true
 orbs:
-  build: mojaloop/build@2.3.1
+  build: mojaloop/build@2.4.11
 workflows:
   setup:
     jobs:
@@ -32,7 +32,7 @@ workflows:
           # test_deprecations_resource_class: medium
           # test_lint_resource_class: medium
           # test_unit_resource_class: medium
-          # test_coverage_resource_class: medium
+          # coverage_merge_resource_class: small
           # vulnerability_check_resource_class: medium
           # license_scan_resource_class: medium
           # build_local_resource_class: medium
@@ -137,6 +137,15 @@ This feature is particularly useful for:
 - You can reference standard jobs in `requires` sections (e.g., `Lint`, `Unit tests`, `Integration tests`, etc.)
 - The merge process uses deep merge, so nested configurations are properly combined
 
+### Test Coverage
+
+Previously, we had the job `test_coverage`, which reran the unit tests with coverage checks. 
+This has been replaced with `coverage_merge`. Now, each test runs with coverage, and exports the 
+coverage data which is persisted to the workspace.
+
+`coverage_merge` then merges all of this coverage and runs `nyc check-coverage`. This lets us test
+coverage across all test types.
+
 ### Conventions
 
 - If a `Dockerfile` is present in the root of the repository, it will be used to
@@ -172,7 +181,7 @@ This feature is particularly useful for:
   - `test:xunit`
   - `test:integration`
   - `test:functional`
-  - `test:coverage-check`
+- Coverage thresholds are checked via `nyc check-coverage` in the coverage merge job.
 
 ### Docker Image Verification
 

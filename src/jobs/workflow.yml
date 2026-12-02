@@ -25,10 +25,10 @@ parameters:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
     default: medium
-  test_coverage_resource_class:
+  coverage_merge_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
-    default: medium
+    default: small
   vulnerability_check_resource_class:
     type: enum
     enum: ["small", "medium", "medium+", "large", "xlarge", "2xlarge", "2xlarge+"]
@@ -109,7 +109,7 @@ steps:
           "test_deprecations_resource_class":"<< parameters.test_deprecations_resource_class>>",
           "test_lint_resource_class":"<< parameters.test_lint_resource_class>>",
           "test_unit_resource_class":"<< parameters.test_unit_resource_class>>",
-          "test_coverage_resource_class":"<< parameters.test_coverage_resource_class>>",
+          "coverage_merge_resource_class":"<< parameters.coverage_merge_resource_class>>",
           "vulnerability_check_resource_class":"<< parameters.vulnerability_check_resource_class>>",
           "license_scan_resource_class":"<< parameters.license_scan_resource_class>>",
           "build_local_resource_class":"<< parameters.build_local_resource_class>>",
