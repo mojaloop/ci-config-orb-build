@@ -29,15 +29,15 @@ steps:
   - run:
       name: Move coverage data for workspace
       command: |
-        mkdir -p /tmp/coverage
+        mkdir -p /tmp/workspace/coverage
         if [ -d .nyc_output ]; then
-          mv .nyc_output /tmp/coverage/.nyc_output_unit
+          mv .nyc_output /tmp/workspace/coverage/.nyc_output_unit
         else
           echo "No .nyc_output directory found, skipping coverage collection"
-          mkdir -p /tmp/coverage/.nyc_output_unit
+          mkdir -p /tmp/workspace/coverage/.nyc_output_unit
         fi
   - persist_to_workspace:
-      root: /tmp/coverage
+      root: /tmp/workspace/coverage
       paths:
         - .nyc_output_unit
   - store_artifacts:

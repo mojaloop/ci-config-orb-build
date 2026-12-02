@@ -20,33 +20,26 @@ steps:
   - restore_cache_command:
       yarn_lock: << parameters.yarn_lock >>
   - attach_workspace:
-      at: /tmp/coverage
+      at: /tmp/workspace/coverage
   - run:
-      name: Merge coverage data
+      name: Merge coverage and check thresholds
       command: |
-        echo "Available coverage directories:"
-        ls -la /tmp/coverage/ || echo "No coverage directories found"
-
-        # Create merged output directory
+        npm install -g nyc@17
         mkdir -p .nyc_output
 
-        # Merge each coverage subdirectory
-        # nyc merge expects JSON files directly in the input directory
-        for dir in /tmp/coverage/.nyc_output_*; do
-          if [ -d "$dir" ]; then
-            echo "Merging coverage from: $dir"
-            npx nyc merge "$dir" .nyc_output/$(basename "$dir").json
-          fi
+        # Merge coverage from each test job
+        for dir in /tmp/workspace/coverage/.nyc_output_*; do
+          [ -d "$dir" ] && nyc merge "$dir" .nyc_output/$(basename "$dir").json
         done
 
-        echo "Merged coverage files:"
-        ls -la .nyc_output/
-  - run:
-      name: Generate coverage report
-      command: npx nyc report --reporter=lcov --reporter=text-summary
-  - run:
-      name: Check coverage thresholds
-      command: npx nyc check-coverage
+        # If we have merged coverage, use it; otherwise fall back to running tests
+        if ls .nyc_output/*.json 1>/dev/null 2>&1; then
+          nyc report --reporter=lcov --reporter=text-summary
+          nyc check-coverage
+        else
+          echo "No coverage data found, falling back to test:coverage-check"
+          npm -s run test:coverage-check
+        fi
   - store_artifacts:
       path: coverage
       destination: test
