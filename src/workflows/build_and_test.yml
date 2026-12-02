@@ -1,6 +1,6 @@
 version: 2.1
 orbs:
-  build: mojaloop/build@2.4.10
+  build: mojaloop/build@2.4.11
 parameters:
   git_tag:
     type: string

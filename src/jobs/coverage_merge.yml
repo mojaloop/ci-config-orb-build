@@ -40,7 +40,18 @@ steps:
         done
 
         # If we have merged coverage, use it; otherwise fall back to running tests
-        if [ -n "$(ls .nyc_output/*.json 2>/dev/null)" ]; then
+        has_coverage=false
+        for f in .nyc_output/*.json; do
+          if [ -f "$f" ]; then
+            content=$(cat "$f")
+            if [ "$content" != "{}" ]; then
+              has_coverage=true
+              break
+            fi
+          fi
+        done
+
+        if [ "$has_coverage" = "true" ]; then
           nyc report --reporter=lcov --reporter=text-summary
           nyc check-coverage
         else
