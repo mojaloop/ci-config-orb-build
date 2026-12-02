@@ -29,11 +29,18 @@ steps:
 
         # Merge coverage from each test job
         for dir in /tmp/workspace/coverage/.nyc_output_*; do
-          [ -d "$dir" ] && nyc merge "$dir" .nyc_output/$(basename "$dir").json
+          [ -d "$dir" ] && nyc merge "$dir" .nyc_output/coverage_$(basename "$dir" | sed 's/^\.nyc_output_//').json
+        done
+
+        # Show merged coverage files
+        echo "Merged coverage files:"
+        ls -la .nyc_output/ || true
+        for f in .nyc_output/*.json; do
+          [ -f "$f" ] && echo "=== $f (first 200 chars) ===" && head -c 200 "$f" && echo
         done
 
         # If we have merged coverage, use it; otherwise fall back to running tests
-        if ls .nyc_output/*.json 1>/dev/null 2>&1; then
+        if [ -n "$(ls .nyc_output/*.json 2>/dev/null)" ]; then
           nyc report --reporter=lcov --reporter=text-summary
           nyc check-coverage
         else
