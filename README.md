@@ -16,7 +16,7 @@ project settings CircleCI. Then include the following in your `.circleci/config.
 version: 2.1
 setup: true
 orbs:
-  build: mojaloop/build@2.4.11
+  build: mojaloop/build@2.4.12
 workflows:
   setup:
     jobs:
